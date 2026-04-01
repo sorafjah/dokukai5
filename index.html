@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>読解問題メーカー</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap');
+  :root {
+    --ink:#1a1a1a; --paper:#faf8f4; --panel:#ffffff;
+    --border:#ddd8ce; --accent:#2a6496; --accent-light:#e8f0f7;
+    --warn:#c0392b; --muted:#6b6560; --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'BIZ UDPGothic',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;padding:1.5rem 1rem 4rem}
+  .app-header{text-align:center;margin-bottom:2rem}
+  .app-title{font-size:1.5rem;font-weight:700;letter-spacing:.05em;color:var(--accent)}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;max-width:640px;margin:0 auto 1.25rem}
+  .panel-title{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:.08em;margin-bottom:1rem}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:.9rem}
+  .row:last-child{margin-bottom:0}
+  label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:4px}
+  select{font-family:'BIZ UDPGothic',sans-serif;font-size:.9rem;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;-webkit-appearance:none}
+  select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .col{flex:1;min-width:140px}
+  .level-group{display:flex;gap:8px}
+  .level-btn{flex:1;padding:10px 4px;border:1px solid var(--border);border-radius:8px;background:var(--paper);font-family:'BIZ UDPGothic',sans-serif;font-size:.9rem;cursor:pointer;transition:all .15s;text-align:center}
+  .level-btn.sel-A{background:#eaf5eb;border-color:#5cb85c;color:#27613a;font-weight:700}
+  .level-btn.sel-B{background:#fff8e5;border-color:#f0ad4e;color:#7a5000;font-weight:700}
+  .level-btn.sel-C{background:#eaf0f7;border-color:#5b9bd5;color:#1a4a7a;font-weight:700}
+  .level-btn:not([class*="sel-"]):hover{background:#f0ece6}
+  #genBtn{display:block;width:100%;max-width:640px;margin:0 auto;padding:14px;background:var(--accent);color:#fff;font-family:'BIZ UDPGothic',sans-serif;font-size:1rem;font-weight:700;border:none;border-radius:var(--radius);cursor:pointer;letter-spacing:.05em;transition:opacity .15s,transform .1s}
+  #genBtn:hover:not(:disabled){opacity:.88}
+  #genBtn:active:not(:disabled){transform:scale(.98)}
+  #genBtn:disabled{opacity:.4;cursor:not-allowed}
+  .loading{display:none;text-align:center;padding:2.5rem 1rem;max-width:640px;margin:1.25rem auto 0}
+  .loading.show{display:block}
+  .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-msg{font-size:.9rem;color:var(--muted)}
+  .error-box{display:none;max-width:640px;margin:1rem auto 0;background:#fdf0f0;border:1px solid #e0aaaa;border-radius:var(--radius);padding:1rem 1.25rem}
+  .error-box.show{display:block}
+  .error-title{font-size:.85rem;font-weight:700;color:var(--warn);margin-bottom:4px}
+  .error-detail{font-size:.8rem;color:var(--muted);white-space:pre-wrap}
+  #preview-wrap{max-width:640px;margin:1.25rem auto 0;display:none}
+  #preview-wrap.show{display:block}
+  .preview-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:8px}
+  .preview-label{font-size:.8rem;font-weight:700;color:var(--muted)}
+  .toolbar-btns{display:flex;gap:8px}
+  .tool-btn{font-family:'BIZ UDPGothic',sans-serif;font-size:.8rem;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--panel);cursor:pointer;color:var(--ink);transition:background .12s}
+  .tool-btn:hover{background:var(--accent-light)}
+  .tool-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tool-btn.primary:hover{opacity:.88}
+  .preview-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem}
+  .sheet-title{font-size:1rem;font-weight:700;text-align:center;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:2px solid var(--ink)}
+  .name-line{display:flex;gap:1rem;margin-bottom:1.25rem;font-size:.85rem}
+  .name-field{flex:1;border-bottom:1px solid var(--ink);padding-bottom:2px;color:var(--muted)}
+  .passage-box{background:#f7f5f0;border:1px solid var(--border);border-radius:8px;padding:1rem 1.1rem;font-size:.9rem;line-height:1.9;margin-bottom:1.25rem}
+  .q-block{margin-bottom:1.1rem}
+  .q-num{font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+  .q-text{font-size:.9rem;line-height:1.7;margin-bottom:.5rem}
+  .choices{display:flex;flex-direction:column;gap:5px;padding-left:.5rem}
+  .choice-item{font-size:.85rem;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:#faf8f4}
+  .level-badge{display:inline-block;font-size:.7rem;padding:1px 7px;border-radius:4px;margin-left:6px;font-weight:700;vertical-align:middle}
+  .badge-A{background:#eaf5eb;color:#27613a}
+  .badge-B{background:#fff8e5;color:#7a5000}
+  .badge-C{background:#eaf0f7;color:#1a4a7a}
+  .answer-section{margin-top:1.25rem;padding-top:1rem;border-top:1px dashed var(--border)}
+  .answer-title{font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:.5rem}
+  .answer-list{display:flex;flex-wrap:wrap;gap:8px}
+  .answer-item{font-size:.8rem;background:var(--accent-light);color:var(--accent);padding:3px 10px;border-radius:6px;font-weight:700}
+  @media print{body{display:none}}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">読解問題メーカー</div>
+</header>
+
+<div class="panel">
+  <div class="panel-title">設定</div>
+  <div class="row">
+    <div class="col">
+      <label>ジャンル</label>
+      <select id="genre">
+        <option>日常生活・買い物</option>
+        <option>自然・植物・動物</option>
+        <option>天気・季節</option>
+        <option>食べ物・栄養</option>
+        <option>からだ・健康</option>
+        <option>交通・地図・外出</option>
+        <option>学校・行事</option>
+        <option>仕事・働くこと</option>
+        <option>お金・計算</option>
+        <option>科学・ふしぎ</option>
+      </select>
+    </div>
+    <div class="col">
+      <label>問題数</label>
+      <select id="qcount">
+        <option>3問</option>
+        <option selected>4問</option>
+        <option>5問</option>
+        <option>6問</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <label>文章の長さ</label>
+      <select id="length">
+        <option>短い（3〜4文）</option>
+        <option selected>ふつう（5〜7文）</option>
+        <option>長め（8〜10文）</option>
+      </select>
+    </div>
+    <div class="col">
+      <label>選択肢の数</label>
+      <select id="choices">
+        <option>2択</option>
+        <option selected>3択</option>
+        <option>4択</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-title">難易度</div>
+  <div class="level-group">
+    <button class="level-btn" data-level="A">やさしい</button>
+    <button class="level-btn sel-B" data-level="B">ふつう</button>
+    <button class="level-btn" data-level="C">むずかしい</button>
+  </div>
+</div>
+
+<button id="genBtn">問題を作る</button>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loadingMsg">AIが問題を考えています…</div>
+</div>
+
+<div class="error-box" id="errorBox">
+  <div class="error-title" id="errorTitle">エラーが発生しました</div>
+  <div class="error-detail" id="errorDetail"></div>
+</div>
+
+<div id="preview-wrap">
+  <div class="preview-toolbar">
+    <span class="preview-label">プレビュー</span>
+    <div class="toolbar-btns">
+      <button class="tool-btn" id="copyBtn">HTMLコピー</button>
+      <button class="tool-btn primary" id="dlBtn">ダウンロードして印刷</button>
+    </div>
+  </div>
+  <div class="preview-card" id="previewCard"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  let currentLevel = 'B';
+  let isGenerating = false;
+  let lastData = null;
+
+  // 難易度ボタン
+  document.querySelectorAll('.level-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      currentLevel = btn.dataset.level;
+      document.querySelectorAll('.level-btn').forEach(function(b){ b.className = 'level-btn'; });
+      btn.classList.add('sel-' + currentLevel);
+    });
+  });
+
+  // ボタンはすべて addEventListener のみ。onclick属性なし。
+  document.getElementById('genBtn').addEventListener('click', generate);
+  document.getElementById('copyBtn').addEventListener('click', copyHtml);
+  document.getElementById('dlBtn').addEventListener('click', downloadAndPrint);
+
+  var levelDefs = {
+    A:{
+      passageNote:'やさしい言葉だけ使う。難しい漢字は避けひらがなを多く使う。一文を短くする。',
+      questionNote:'本文に書いてあることをそのまま答えられる問題。「〇〇は何ですか」など直接的な問い。',
+      choiceNote:'正解と明らかに違う選択肢を用意する。紛らわしい選択肢は入れない。'
+    },
+    B:{
+      passageNote:'小学3〜4年生程度の語彙。日常的な内容。',
+      questionNote:'本文から読み取れる内容を答える問題。「なぜ〜か」など少し考える問いも含む。',
+      choiceNote:'正解に近い紛らわしい選択肢を1つ含める。'
+    },
+    C:{
+      passageNote:'小学5〜6年生程度の語彙。説明文的な内容も可。接続詞や指示語を含める。',
+      questionNote:'本文の内容を推測・要約・比較する問題。',
+      choiceNote:'正解に近い選択肢を2つ含め、より正確な方を選ばせる形式も可。'
+    }
+  };
+
+  var lvLabels = {A:'やさしい', B:'ふつう', C:'むずかしい'};
+
+  async function generate(){
+    if(isGenerating) return;
+    isGenerating = true;
+
+    var genre   = document.getElementById('genre').value;
+    var qcount  = document.getElementById('qcount').value.replace('問','');
+    var length  = document.getElementById('length').value;
+    var choices = document.getElementById('choices').value.replace('択','');
+    var lv      = currentLevel;
+    var def     = levelDefs[lv];
+    var lvLabel = lvLabels[lv];
+
+    setLoading(true);
+    setError(false);
+    document.getElementById('preview-wrap').classList.remove('show');
+    document.getElementById('genBtn').disabled = true;
+
+    var msgs = ['AIが問題を考えています…','文章を作っています…','問題と答えを整理しています…'];
+    var mi = 0;
+    var ticker = setInterval(function(){
+      mi = (mi+1) % msgs.length;
+      document.getElementById('loadingMsg').textContent = msgs[mi];
+    }, 2200);
+
+    var systemPrompt = 'あなたは特別支援学校の授業用「読解問題」を作る専門家です。\n'
+      +'以下の条件で問題セットを作り、必ず指定のJSON形式のみで出力してください。\n'
+      +'マークダウン記法・コードブロック・前置き・後書きは一切不要です。JSONのみ出力してください。\n\n'
+      +'【出力JSON形式】\n'
+      +'{\n'
+      +'  "title": "問題のタイトル（ジャンルに合った短い題名）",\n'
+      +'  "passage": "読み取り用の文章（すべての漢字の後ろに《よみ》を付ける。例：学校《がっこう》）",\n'
+      +'  "questions": [\n'
+      +'    {\n'
+      +'      "text": "問題文（漢字には《よみ》を付ける）",\n'
+      +'      "choices": ["選択肢1","選択肢2"],\n'
+      +'      "answer": "正解の選択肢（choicesの中の文字列と完全一致）"\n'
+      +'    }\n'
+      +'  ]\n'
+      +'}\n\n'
+      +'【文章の条件】\n'
+      +'- ジャンル：'+genre+'\n'
+      +'- 長さ：'+length+'\n'
+      +'- 難易度：'+lvLabel+'\n'
+      +'- '+def.passageNote+'\n'
+      +'- すべての漢字に《よみ》形式でふりがなを付ける（例：植物《しょくぶつ》）\n\n'
+      +'【問題の条件】\n'
+      +'- 問題数：'+qcount+'問\n'
+      +'- 選択肢数：'+choices+'択\n'
+      +'- '+def.questionNote+'\n'
+      +'- '+def.choiceNote;
+
+    try{
+      var resp = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:1500,
+          system: systemPrompt,
+          messages:[{role:'user', content:'ジャンル「'+genre+'」で難易度「'+lvLabel+'」の読解問題を作ってください。'}]
+        })
+      });
+
+      clearInterval(ticker);
+
+      if(!resp.ok){
+        var errBody = await resp.json().catch(function(){return {};});
+        throw new Error('APIエラー '+resp.status+': '+(errBody?.error?.message || resp.statusText));
+      }
+
+      var data = await resp.json();
+      var raw = (data.content || []).find(function(b){return b.type==='text';})?.text || '';
+
+      var cleaned = raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+      var parsed;
+      try{
+        parsed = JSON.parse(cleaned);
+      }catch(e){
+        var m = cleaned.match(/\{[\s\S]*\}/);
+        if(m) parsed = JSON.parse(m[0]);
+        else throw new Error('JSONの解析に失敗しました。もう一度お試しください。');
+      }
+
+      if(!parsed.passage || !Array.isArray(parsed.questions) || parsed.questions.length===0){
+        throw new Error('受け取ったデータの形式が正しくありません。もう一度お試しください。');
+      }
+      for(var i=0;i<parsed.questions.length;i++){
+        var q = parsed.questions[i];
+        if(!q.text || !Array.isArray(q.choices) || !q.answer){
+          throw new Error('問題データに不足があります。もう一度お試しください。');
+        }
+        if(q.choices.indexOf(q.answer)===-1) q.answer = q.choices[0];
+      }
+
+      lastData = {parsed:parsed, lv:lv, lvLabel:lvLabel};
+      renderPreview(parsed, lv, lvLabel);
+      document.getElementById('preview-wrap').classList.add('show');
+      document.getElementById('preview-wrap').scrollIntoView({behavior:'smooth', block:'start'});
+
+    }catch(e){
+      clearInterval(ticker);
+      setError(true, '問題を作れませんでした', e.message);
+    }finally{
+      setLoading(false);
+      document.getElementById('genBtn').disabled = false;
+      isGenerating = false;
+    }
+  }
+
+  function rubyfy(text){
+    if(!text) return '';
+    return String(text).replace(/([^\s《》]+)《([^》]+)》/g, function(_,k,y){
+      return '<ruby>'+k+'<rt>'+y+'</rt></ruby>';
+    });
+  }
+
+  function renderPreview(data, lv, lvLabel){
+    var badge = '<span class="level-badge badge-'+lv+'">'+lvLabel+'</span>';
+    var today = new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+
+    var questionsHtml = data.questions.map(function(q,i){
+      var choicesHtml = q.choices.map(function(c,ci){
+        return '<div class="choice-item"><span style="font-weight:700;margin-right:6px">'+['ア','イ','ウ','エ'][ci]+'</span>'+rubyfy(c)+'</div>';
+      }).join('');
+      return '<div class="q-block">'
+        +'<div class="q-num">問題 '+(i+1)+'</div>'
+        +'<div class="q-text">'+rubyfy(q.text)+'</div>'
+        +'<div class="choices">'+choicesHtml+'</div>'
+        +'</div>';
+    }).join('');
+
+    var answersHtml = data.questions.map(function(q,i){
+      var idx = q.choices.indexOf(q.answer);
+      var mark = ['ア','イ','ウ','エ'][idx] || '？';
+      return '<div class="answer-item">（'+(i+1)+'）'+mark+'</div>';
+    }).join('');
+
+    document.getElementById('previewCard').innerHTML =
+      '<div class="sheet-title">'+rubyfy(data.title||'読解問題')+' '+badge+'</div>'
+      +'<div class="name-line"><div class="name-field">名前：</div><div class="name-field">日付：'+today+'</div></div>'
+      +'<div class="passage-box">'+rubyfy(data.passage)+'</div>'
+      +questionsHtml
+      +'<div class="answer-section"><div class="answer-title">答え（先生用）</div><div class="answer-list">'+answersHtml+'</div></div>';
+  }
+
+  function buildPrintHtml(){
+    var d = lastData;
+    var bgC = d.lv==='A'?'#eaf5eb':d.lv==='B'?'#fff8e5':'#eaf0f7';
+    var txC = d.lv==='A'?'#27613a':d.lv==='B'?'#7a5000':'#1a4a7a';
+    var badge = '<span style="display:inline-block;font-size:10px;padding:1px 7px;border-radius:4px;margin-left:6px;font-weight:700;background:'+bgC+';color:'+txC+'">'+d.lvLabel+'</span>';
+    var today = new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+
+    var qHtml = d.parsed.questions.map(function(q,i){
+      var cHtml = q.choices.map(function(c,ci){
+        return '<div style="font-size:12px;padding:5px 10px;border:1px solid #ddd8ce;border-radius:5px"><span style="font-weight:700;margin-right:6px">'+['ア','イ','ウ','エ'][ci]+'</span>'+rubyfy(c)+'</div>';
+      }).join('');
+      return '<div style="margin-bottom:16px">'
+        +'<div style="font-size:11px;font-weight:700;color:#2a6496;margin-bottom:3px">問題 '+(i+1)+'</div>'
+        +'<div style="font-size:13px;line-height:1.7;margin-bottom:6px">'+rubyfy(q.text)+'</div>'
+        +'<div style="display:flex;flex-direction:column;gap:4px;padding-left:8px">'+cHtml+'</div>'
+        +'</div>';
+    }).join('');
+
+    var aHtml = d.parsed.questions.map(function(q,i){
+      var idx = q.choices.indexOf(q.answer);
+      var mark = ['ア','イ','ウ','エ'][idx]||'？';
+      return '<span style="font-size:11px;background:#e8f0f7;color:#2a6496;padding:2px 9px;border-radius:5px;font-weight:700">（'+(i+1)+'）'+mark+'</span>';
+    }).join('　');
+
+    return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="UTF-8">\n<title>'+(d.parsed.title||'読解問題')+'</title>\n'
+      +'<style>\n@import url(\'https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap\');\n'
+      +'*{box-sizing:border-box;margin:0;padding:0}\n'
+      +'body{font-family:\'BIZ UDPGothic\',sans-serif;color:#1a1a1a;padding:20mm 18mm 18mm;font-size:13px;line-height:1.7}\n'
+      +'ruby rt{font-size:60%}\n'
+      +'.print-btn{position:fixed;top:12px;right:12px;background:#2a6496;color:#fff;font-family:\'BIZ UDPGothic\',sans-serif;font-size:13px;font-weight:700;padding:8px 18px;border:none;border-radius:8px;cursor:pointer}\n'
+      +'@media print{.print-btn{display:none}body{padding:15mm 15mm 12mm}}\n'
+      +'</style>\n</head>\n<body>\n'
+      +'<button class="print-btn" onclick="window.print()">印刷する</button>\n'
+      +'<div style="text-align:center;font-size:16px;font-weight:700;padding-bottom:10px;border-bottom:2px solid #1a1a1a;margin-bottom:14px">'+rubyfy(d.parsed.title||'読解問題')+' '+badge+'</div>\n'
+      +'<div style="display:flex;gap:24px;margin-bottom:14px;font-size:11px">'
+        +'<div style="border-bottom:1px solid #1a1a1a;padding-bottom:2px;flex:1">名前：</div>'
+        +'<div style="border-bottom:1px solid #1a1a1a;padding-bottom:2px;flex:1">日付：'+today+'</div>'
+      +'</div>\n'
+      +'<div style="background:#f7f5f0;border:1px solid #ddd8ce;border-radius:7px;padding:12px 14px;font-size:13px;line-height:1.9;margin-bottom:16px">'+rubyfy(d.parsed.passage)+'</div>\n'
+      +qHtml
+      +'<div style="margin-top:16px;padding-top:12px;border-top:1px dashed #ccc">'
+        +'<div style="font-size:11px;font-weight:700;color:#6b6560;margin-bottom:6px">答え（先生用）</div>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+aHtml+'</div>'
+      +'</div>\n</body>\n</html>';
+  }
+
+  function downloadAndPrint(){
+    if(!lastData) return;
+    var blob = new Blob([buildPrintHtml()],{type:'text/html;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'mondai_'+lastData.lv+'_'+Date.now()+'.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function copyHtml(){
+    if(!lastData) return;
+    var btn = document.getElementById('copyBtn');
+    navigator.clipboard.writeText(buildPrintHtml()).then(function(){
+      var orig = btn.textContent;
+      btn.textContent = 'コピーしました！';
+      setTimeout(function(){ btn.textContent = orig; }, 1800);
+    });
+  }
+
+  function setLoading(on){
+    document.getElementById('loading').classList.toggle('show', on);
+  }
+
+  function setError(on, title, detail){
+    var box = document.getElementById('errorBox');
+    box.classList.toggle('show', on);
+    if(on){
+      document.getElementById('errorTitle').textContent = title||'エラーが発生しました';
+      document.getElementById('errorDetail').textContent = detail||'';
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
